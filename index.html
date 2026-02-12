@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensional Snap — 打破次元壁 ✨</title>
+    <meta name="description" content="打破次元壁，将你的照片二次元化，与 ACG 角色合影。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Dela+Gothic+One&family=ZCOOL+KuaiLe&family=Press+Start+2P&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: '#F0F4F8',
+                        primary: '#3B82F6',
+                        'accent-pink': '#FF66AA',
+                        'accent-yellow': '#FACC15',
+                        'text-main': '#1E293B',
+                        surface: '#FFFFFF',
+                    },
+                    fontFamily: {
+                        rounded: ['"M PLUS Rounded 1c"', 'sans-serif'],
+                        display: ['"Dela Gothic One"', '"ZCOOL KuaiLe"', 'sans-serif'],
+                        pixel: ['"Press Start 2P"', 'monospace'],
+                    },
+                    boxShadow: {
+                        'brutal': '4px 4px 0px 0px rgba(0,0,0,1)',
+                        'brutal-sm': '2px 2px 0px 0px rgba(0,0,0,1)',
+                        'brutal-pink': '4px 4px 0px 0px rgba(255,102,170,1)',
+                        'brutal-primary': '4px 4px 0px 0px rgba(59,130,246,1)',
+                    },
+                }
+            }
+        }
+    </script>
+    <script type="importmap">
+  {
+    "imports": {
+      "htm": "https://esm.sh/htm@3.1.1",
+      "react": "https://esm.sh/react@19",
+      "react/": "https://esm.sh/react@19/",
+      "react-dom/client": "https://esm.sh/react-dom@19/client",
+      "framer-motion": "https://esm.sh/framer-motion@11?deps=react@19,react-dom@19",
+      "lucide-react": "https://esm.sh/lucide-react@0.468?deps=react@19",
+      "@google/genai": "https://esm.sh/@google/genai"
+    }
+  }
+  </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #F0F4F8;
+            color: #1E293B;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .bg-dots {
+            background-image: radial-gradient(circle, #CBD5E1 1.2px, transparent 1.2px);
+            background-size: 28px 28px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F0F4F8;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3B82F6;
+            border-radius: 4px;
+            border: 2px solid #1E293B;
+        }
+
+        .flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #FF66AA, #3B82F6, #FACC15, #FF66AA);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 4s ease-in-out infinite;
+        }
+
+        @keyframes gradient-shift {
+
+            0%,
+            100% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+        }
+
+        @keyframes float-a {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg)
+            }
+
+            50% {
+                transform: translateY(-14px) rotate(6deg)
+            }
+        }
+
+        @keyframes float-b {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg)
+            }
+
+            50% {
+                transform: translateY(10px) rotate(-5deg)
+            }
+        }
+
+        @keyframes spin-slow {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .anim-float-a {
+            animation: float-a 5s ease-in-out infinite;
+        }
+
+        .anim-float-b {
+            animation: float-b 6.5s ease-in-out infinite;
+        }
+
+        .anim-spin-slow {
+            animation: spin-slow 18s linear infinite;
+        }
+
+        .tape::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-4deg);
+            width: 64px;
+            height: 22px;
+            background: rgba(250, 204, 21, 0.55);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            z-index: 10;
+            border-radius: 2px;
+        }
+
+        .quest-lines {
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, #E2E8F0 27px, #E2E8F0 28px);
+            line-height: 28px;
+        }
+
+        .cam-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: rgba(255, 255, 255, 0.85);
+        }
+
+        .cam-tl {
+            top: 8px;
+            left: 8px;
+            border-left: 3px solid;
+            border-top: 3px solid;
+        }
+
+        .cam-tr {
+            top: 8px;
+            right: 8px;
+            border-right: 3px solid;
+            border-top: 3px solid;
+        }
+
+        .cam-bl {
+            bottom: 8px;
+            left: 8px;
+            border-left: 3px solid;
+            border-bottom: 3px solid;
+        }
+
+        .cam-br {
+            bottom: 8px;
+            right: 8px;
+            border-right: 3px solid;
+            border-bottom: 3px solid;
+        }
+
+        @keyframes confetti {
+            0% {
+                transform: translateY(-10vh) rotate(0);
+                opacity: 1
+            }
+
+            100% {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0
+            }
+        }
+
+        .confetti-piece {
+            position: absolute;
+            top: -10px;
+            width: 10px;
+            height: 10px;
+            animation: confetti 2.5s ease-in forwards;
+        }
+
+        .btn-brutal {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-brutal:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1) !important;
+        }
+
+        .btn-brutal:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1) !important;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0
+            }
+
+            100% {
+                background-position: 200% 0
+            }
+        }
+
+        .progress-shimmer {
+            background: linear-gradient(90deg, #3B82F6 0%, #FF66AA 50%, #3B82F6 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        .bubble-input {
+            border-radius: 20px 20px 20px 4px;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.4
+            }
+        }
+
+        .anim-blink {
+            animation: blink 1.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body class="bg-dots">
+    <div id="root"></div>
+    <script type="module" src="./app.js"></script>
+</body>
+
+</html>
